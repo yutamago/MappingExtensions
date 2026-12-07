@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using UnityEngine;
 
 namespace MappingExtensions.HarmonyPatches
 {
@@ -120,6 +121,20 @@ namespace MappingExtensions.HarmonyPatches
             }
 
             obstacleSpawnData = new ObstacleSpawnData(obstacleSpawnData.moveOffset, obstacleSpawnData.obstacleWidth, layers * Precision.LayerDistance);
+        }
+    }
+
+    // Negative wall durations, widths and heights give the core a negative scale, which its BoxCollider warns about each time.
+    [HarmonyPatch(typeof(StretchableObstacle), nameof(StretchableObstacle.SetObstacleCoreTransformProperties))]
+    internal static class StretchableObstacleSetObstacleCoreTransformPropertiesPatch
+    {
+        // The core is a box around its center, and Unity makes the collider's size positive anyway.
+        private static void Prefix(ref Vector3 scale)
+        {
+            if (Plugin.active)
+            {
+                scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            }
         }
     }
 }
